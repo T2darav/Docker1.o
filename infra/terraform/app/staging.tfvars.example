@@ -1,0 +1,14 @@
+# cp staging.tfvars.example staging.tfvars, then:
+#   terraform init -reconfigure -backend-config=... -backend-config="key=staging/terraform.tfstate"
+#   terraform apply -var-file=staging.tfvars
+project        = "app" # must match the bootstrap project and the PROJECT GitHub variable
+environment    = "staging"
+size           = "small"
+region         = "us-east-1"
+domain_name    = "staging.app.example.com"
+hosted_zone_id = "Z0123456789EXAMPLE"
+alarm_email    = "oncall@example.com"
+image_tag      = "<git sha of the first image ci.yml pushed>" # first apply only
+
+# Pre-launch load test: temporarily set size = "moderate" (mirror production) and
+# auth_rate_limit_per_minute = 0, apply, run the load-test workflow, then revert.

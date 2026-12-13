@@ -1,0 +1,58 @@
+# Deploys an already-built image tag to one environment.
+#   - Called by ci.yml after every merge to main (staging, then production).
+#   - Run manually with an older tag to roll back: Actions > deploy > Run workflow.
+# Production waits for a required reviewer (GitHub Environment protection rule).
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }
+      image_tag: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      environment: { type: choice, options: [staging, production], required: true }
+      image_tag: { description: "Git SHA of a build on main", type: string, required: true }
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with: { role-to-assume: "${{ vars.AWS_DEPLOY_ROLE_ARN }}", aws-region: "${{ vars.AWS_REGION }}" }
+      - name: Migrate, then roll out (canary with alarm-based auto-rollback)
+        run: scripts/deploy.sh "${{ vars.PROJECT }}" "${{ inputs.environment }}" "${{ inputs.image_tag }}"
+      - name: Smoke test
+        run: scripts/smoke.sh "${{ vars.APP_URL }}" "${{ inputs.image_tag }}"
+
+  # Staging only: exercise real user journeys against production-like infrastructure.
+  acceptance:
+    if: inputs.environment == 'staging'
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - working-directory: apps/web
+        env: { E2E_BASE_URL: "${{ vars.APP_URL }}" }
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e -- --grep-invert @local
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+      - run: k6 run loadtest/create-account.js
+        env: { PROFILE: smoke, BASE_URL: "${{ vars.APP_URL }}", THINK_SECONDS: "1" }

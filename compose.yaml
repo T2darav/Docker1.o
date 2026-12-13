@@ -1,0 +1,77 @@
+# Local stack that mirrors production's moving parts:
+#   web (Next.js) -> api (FastAPI) -> postgres + redis, with a background worker.
+# Credentials here are local-only; staging/production get theirs from Secrets Manager.
+# Optional integrations (Claude, Stripe, PayPal, Slack) come from ./.env: see .env.example.
+x-backend: &backend
+  build: ./apps/api
+  image: app-api:local
+  env_file: [{ path: .env, required: false }]
+  environment:
+    APP_ENV: local
+    POSTGRES_HOST: postgres
+    REDIS_URL: redis://redis:6379/0
+    AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
+    # "stub" returns canned plans so the stack runs with no API key.
+    AGENT_BACKEND: ${AGENT_BACKEND:-stub}
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app"]
+      interval: 2s
+      retries: 15
+
+  # Valkey: the open-source Redis fork; ElastiCache runs the same engine in AWS.
+  redis:
+    image: valkey/valkey:8-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      retries: 15
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "app.migrate"]
+
+  api:
+    <<: *backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes: ["./apps/api/app:/app/app:ro"]
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/ready')"]
+      interval: 3s
+      retries: 20
+
+  worker:
+    <<: *backend
+    command: ["arq", "app.worker.WorkerSettings"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./apps/web
+      args: { API_ORIGIN: "http://api:8000" }
+    image: app-web:local
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:

@@ -1,0 +1,11 @@
+# cp production.tfvars.example production.tfvars, then:
+#   terraform init -reconfigure -backend-config=... -backend-config="key=production/terraform.tfstate"
+#   terraform apply -var-file=production.tfvars
+project        = "app" # must match the bootstrap project and the PROJECT GitHub variable
+environment    = "production"
+size           = "moderate"
+region         = "us-east-1"
+domain_name    = "app.example.com"
+hosted_zone_id = "Z0123456789EXAMPLE"
+alarm_email    = "oncall@example.com"
+image_tag      = "<git sha of the first image ci.yml pushed>" # first apply only

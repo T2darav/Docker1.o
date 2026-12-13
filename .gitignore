@@ -1,0 +1,7 @@
+.env
+*.local
+# Terraform: providers, state and real variable files (the *.tfvars.example files are tracked)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars

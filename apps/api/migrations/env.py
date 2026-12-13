@@ -1,0 +1,23 @@
+"""Alembic reads the same POSTGRES_* settings as the app (no separate DB URL to drift)."""
+
+from alembic import context
+from sqlalchemy import create_engine, pool
+
+from app.accounts import models as _accounts  # noqa: F401  (registers tables on Base.metadata)
+from app.agents import models as _agents  # noqa: F401
+from app.billing import models as _billing  # noqa: F401
+from app.config import get_settings
+from app.db import Base
+
+target_metadata = Base.metadata
+
+
+def run_migrations_online() -> None:
+    engine = create_engine(get_settings().database_url, poolclass=pool.NullPool)
+    with engine.connect() as connection:
+        context.configure(connection=connection, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+
+
+run_migrations_online()
