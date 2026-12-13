@@ -36,10 +36,13 @@ deployment branches to `main`.
 ## 3. Protect `main` (Settings > Rules > Rulesets, target the default branch)
 
 - Require a pull request, 1 approval, dismiss stale approvals, require review from Code
-  Owners.
+  Owners. GitHub doesn't let authors approve their own PRs, so while one person owns the
+  repository, set approvals to 0 and leave Code Owner review off.
 - Require status checks to pass, and the branch to be up to date: `api`, `web`, `e2e`,
-  `terraform`, `dependency-review`, `codeql (python)`, `codeql (javascript-typescript)`,
-  `codeql (actions)`.
+  `terraform`.
+- Public repository, or private with GitHub Code Security: also require `dependency-review`,
+  `codeql (python)`, `codeql (javascript-typescript)` and `codeql (actions)`. Otherwise CI
+  skips those jobs, so don't require them.
 - Block force pushes and deletions.
 
 ## 4. Turn on deploys (Settings > Secrets and variables > Actions > Variables)
@@ -53,5 +56,6 @@ so a new repository stays green before AWS is set up.
 
 ## 5. Security (Settings > Advanced Security)
 
-Turn on Dependabot alerts, secret scanning and push protection. Dependabot version updates
-are configured in `.github/dependabot.yml`.
+Turn on Dependabot alerts (free on every plan). Dependabot version updates are configured
+in `.github/dependabot.yml`. Secret scanning and push protection are free on public
+repositories; a private one needs GitHub Secret Protection.

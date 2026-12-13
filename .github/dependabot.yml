@@ -1,7 +1,19 @@
 version: 2
+# Minor and patch updates arrive as one grouped PR per ecosystem. Each major update gets its
+# own PR, so one breaking release can't hold back the safe ones.
 updates:
-  - { package-ecosystem: uv, directory: /apps/api, schedule: { interval: weekly }, groups: { python: { patterns: ["*"] } } }
-  - { package-ecosystem: npm, directory: /apps/web, schedule: { interval: weekly }, groups: { npm: { patterns: ["*"] } } }
+  - package-ecosystem: uv
+    directory: /apps/api
+    schedule: { interval: weekly }
+    groups: { python: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule: { interval: weekly }
+    groups: { npm: { patterns: ["*"], update-types: [minor, patch] } }
+    ignore:
+      # typescript-eslint declares which TypeScript versions it supports (a peer range).
+      # Raise TypeScript by hand once that range allows the new version.
+      - { dependency-name: typescript, update-types: ["version-update:semver-major", "version-update:semver-minor"] }
   - { package-ecosystem: docker, directories: [/apps/api, /apps/web], schedule: { interval: weekly } }
   - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }
   - { package-ecosystem: terraform, directories: [/infra/terraform/app, /infra/terraform/bootstrap], schedule: { interval: weekly } }

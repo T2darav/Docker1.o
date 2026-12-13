@@ -19,7 +19,8 @@ the launch issue and tick items only with a link or screenshot as proof.
   `production.tfvars`; `curl -I https://<domain>/api/health/live` returns 200.
 - [ ] **Secrets are stored outside source code.** Database password managed by RDS;
   integrations in `<project>-production/integrations` (`secrets.tf`) filled with live keys;
-  GitHub secret scanning on. `.env` is git-ignored.
+  GitHub secret scanning on (a private repository needs GitHub Secret Protection). `.env`
+  is git-ignored.
 - [ ] **Database backups and recovery procedures are tested.** Restore the latest automated
   snapshot to a new instance, point a staging deploy at it, run the smoke test. Record how
   long it took (that is your real recovery time).

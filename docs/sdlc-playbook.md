@@ -32,12 +32,13 @@ Slow work (model calls, email) goes to the worker as an idempotent arq job.
 | Web unit | `apps/web/lib/*.test.ts` | `make test`, CI `web` |
 | End-to-end + accessibility | `apps/web/e2e/` | `make e2e`, CI `e2e`, staging acceptance |
 | Lint, types, formatting | ruff, mypy, eslint, tsc | `make lint`, CI |
-| Security | CodeQL, dependency review, pip-audit, npm audit, grype image scan | CI |
+| Security | pip-audit, npm audit, grype image scan; CodeQL and dependency review on public repos or with GitHub Code Security | CI |
 | Performance | `loadtest/create-account.js` (k6) | CI smoke, `load-test.yml` |
 
 ## 6. CI/CD automation
 `.github/workflows/ci.yml`: every pull request runs all checks. A merge to `main` builds
-versioned images (tag = commit SHA), scans them, pushes to ECR and deploys staging.
+versioned images (tag = commit SHA), scans them, pushes to ECR and deploys staging, once
+deploys are turned on (`docs/github-setup.md`, step 4).
 Infrastructure changes go through Terraform in `infra/terraform/` (plan tests run in CI).
 
 ## 7. Staging and release approval
