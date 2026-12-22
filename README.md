@@ -17,7 +17,7 @@ Browser ── CloudFront + WAF ── ALB ─┬─ web    (Next.js 16, React 1
 
 ## Run it locally
 
-Needs Docker, plus `uv` and Node 22 for tests outside containers.
+Needs Docker, plus `uv` and Node 26 for tests outside containers.
 
 ```sh
 cp .env.example .env    # optional: every integration is off until you fill it in
