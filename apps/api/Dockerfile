@@ -2,7 +2,7 @@
 #   api:     default CMD
 #   worker:  arq app.worker.WorkerSettings
 #   migrate: alembic upgrade head
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 RUN pip install --no-cache-dir uv==0.13.15
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -12,7 +12,7 @@ COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini ./
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 RUN useradd --system --uid 10001 app
 WORKDIR /app
 COPY --from=build --chown=app /app /app
